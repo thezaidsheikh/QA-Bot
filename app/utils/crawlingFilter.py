@@ -3,7 +3,26 @@ from urllib.parse import urlparse,urljoin
 import re
 
 SKIP_KEYWORDS = ("login", "signin", "signup", "register", "cart", "checkout", "account", "auth")
-COOKIE_KEYWORDS = ("cookie", "consent", "gdpr", "banner", "subscribe")
+COOKIE_KEYWORDS = ("cookie", "consent", "gdpr", "banner", "subscribe", "footer")
+STRUCTURAL_KEYWORDS = (
+    "nav",
+    "navbar",
+    "navigation",
+    "header",
+    "footer",
+    "sidebar",
+    "menu",
+    "breadcrumb",
+    "breadcrumbs",
+    "hero",
+    "subscribe",
+    "newsletter",
+    "popup",
+    "modal",
+    "overlay",
+    "cta",
+    "copyright"
+)
 
 # Filter out irrelevant links
 def is_irrelevant(url: str) -> bool:
@@ -41,9 +60,25 @@ def extract_clean_text(html: str) -> str:
 
     # Remove cookie / promo banners by id/class hints
     for el in soup.find_all(True):
-        classes = " ".join(el.get("class", [])).lower()
-        element_id = (el.get("id") or "").lower()
+        if el is None:
+            continue
+        attrs = getattr(el, "attrs", None) or {}
+        class_list = attrs.get("class") or []
+        if isinstance(class_list, (list, tuple)):
+            classes = " ".join(class_list).lower()
+        else:
+            classes = str(class_list).lower()
+        element_id = str(attrs.get("id", "")).lower()
+        role = str(attrs.get("role", "")).lower()
+
         if any(key in classes or key in element_id for key in COOKIE_KEYWORDS):
+            el.decompose()
+            continue
+
+        if any(
+            key in classes or key in element_id or key in role
+            for key in STRUCTURAL_KEYWORDS
+        ):
             el.decompose()
 
     # Extract visible text
@@ -57,3 +92,20 @@ def extract_clean_text(html: str) -> str:
             lines.append(normalized)
 
     return "\n".join(lines)
+
+
+def chunk_by_sentences(text: str, sentences_per_chunk: int = 10) -> list[str]:
+    """
+    Split text into chunks by sentence count
+    More natural boundaries than character splitting
+    """
+    # Simple sentence splitter (production would use NLTK or spaCy)
+    sentences = text.replace('!', '.').replace('?', '.').split('.')
+    sentences = [s.strip() for s in sentences if s.strip()]
+    
+    chunks = []
+    for i in range(0, len(sentences), sentences_per_chunk):
+        chunk = '. '.join(sentences[i:i + sentences_per_chunk]) + '.'
+        chunks.append(chunk)
+    
+    return chunks
