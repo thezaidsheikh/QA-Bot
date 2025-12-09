@@ -49,7 +49,9 @@ def create_structured_chunks(crawled_data):
     
     return structured_chunks
 
+# Create embeddings for each chunk
 def create_embeddings(structured_chunks):
     for chunk in structured_chunks:
         chunk["embedding"] = get_embedding(chunk["chunk_text"])
     return structured_chunks
+

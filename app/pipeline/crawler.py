@@ -23,7 +23,7 @@ def crawl(seed_urls):
     per_domain_count = defaultdict(int)
     queue = deque(seed_urls)
     results = []
-    max_depth = 10
+    max_depth = 5
 
     while queue:
         url = queue.popleft()
