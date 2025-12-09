@@ -109,3 +109,19 @@ def chunk_by_sentences(text: str, sentences_per_chunk: int = 10) -> list[str]:
         chunks.append(chunk)
     
     return chunks
+
+def create_string_from_chunks(chunks: list[str], text: str) -> str:
+    """
+    Extract a specific field from chunks and join them.
+    For 'chunk_text', joins with newlines for readability.
+    For 'parent_url', returns unique URLs separated by newlines.
+    """
+    if text == "parent_url":
+        # Get unique URLs only - convert to list first to avoid generator exhaustion
+        urls = [chunk.get(text, "") for chunk in chunks if chunk.get(text)]
+        unique_urls = list(set(urls))
+        return "\n".join(unique_urls)
+    else:
+        # For chunk_text, join with newlines - use list comprehension
+        texts = [chunk.get(text, "") for chunk in chunks if chunk.get(text)]
+        return "\n".join(texts)
